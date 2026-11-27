@@ -3,6 +3,22 @@
 An offline animated companion and focus timer for the factory Debian OS and
 320 × 170 display. Current version: **0.4.0**.
 
+## Current checkpoint — 27 November 2026
+
+Version 0.4.0 is installed on the Cardputer. The user approved the full-body
+character's appearance, and development is paused until the next session.
+The direction is a cute offline desk companion with consistent habits and
+reactions. Chat has been removed.
+
+All 57 automated tests and the GitHub checks passed for the character release.
+On-device synthetic rendering and RGB565 packing measured about 21–26 ms per
+frame, with 23.6 MiB peak memory. The existing focus settings, history and XP
+use the same save format.
+
+![Byte breathing, blinking and reacting to a pet](docs/previews/byte-alive.gif)
+
+This preview uses the same 320 × 170 renderer as the device.
+
 Chat was tried, verified on-device, and removed at the user's request. This
 version contains no AI client, network requests, typing screen, provider setup
 or credentials. It works independently of the Mac and OmniRoute. The Mac's
@@ -110,5 +126,25 @@ additional runtime dependency.
 
 Motion/pickup reactions, speaker chirps, charging moods, a tiny room and desk
 accessories remain later ideas. Their interfaces exist on this unit, but this
-version does not sample sensors or play audio. The immediate acceptance check
-is whether the whole creature remains expressive on the physical 320x170 LCD.
+version does not sample sensors or play audio. The user has approved the
+character's appearance; longer-term comfort, animation timing and daily use
+can guide the next refinements.
+
+## Continue next session
+
+Start from the installed 0.4.0 companion and preserve the working timer,
+navigation, progress storage and launcher return. Confirm the current Git and
+device state before changing anything.
+
+Suggested next steps, to choose when work resumes:
+
+1. Refine personality: natural pauses, idle curiosity, petting and waking up.
+2. Add gentle pickup/tilt reactions using the available BMI270 motion sensor.
+3. Add battery/charging moods using the existing battery gauge interface.
+4. Consider optional quiet chirps, a small room and earned desk decorations.
+
+The actual unit exposes `bmi270`, `bmm150`, `bq27220-0` and the ES8389 audio
+interface. Sensor sampling and speaker playback still need implementation and
+verification. Keep the core companion usable offline and retain the original
+OS and launcher. No camera, screenshots, microphone monitoring or keystroke
+logging is part of the plan.
