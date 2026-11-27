@@ -107,12 +107,12 @@ class Renderer:
                 if i == app.selection:
                     d.rounded_rectangle((10, y-2, 310, y+17), 4, fill=self.fg)
                 self.text((20, y), label, 12, self.bg if i == app.selection else self.fg)
-            self.footer("5/7 Move    6 Select    4 Back")
+            self.footer("F/X Move    6 Select    4 Back")
         elif screen == "focus_setup":
             self.text((160, 48), "One thing at a time.", 13, self.muted, "mm")
             self.text((160, 87), f"{app.duration} min", 40, anchor="mm")
             self.text((160, 126), "Enter to begin. Byte is here with you.", 12, self.muted, "mm")
-            self.footer("5/7 Duration    6 Start    4 Back")
+            self.footer("F/X Duration    6 Start    4 Back")
         elif screen == "focus":
             paused = app.timer.phase == "paused"
             self.text((14, 36), "PAUSED" if paused else "BREAK" if app.kind == "break" else "IN THE ZONE", 10, self.muted)
@@ -150,7 +150,7 @@ class Renderer:
                 status = "DONE" if row["completed"] else "SAVED"
                 self.text((12, y), when, 11, self.muted)
                 self.text((308, y), f"{int(row['elapsed_seconds']//60)}m  {status}  +{row['xp']}", 11, anchor="ra")
-            self.footer("5 Newer    7 Older    4 Home")
+            self.footer("F Newer    X Older    4 Home")
         elif screen == "settings":
             labels = (("Focus length",f"{app.settings['focus_minutes']} min"),
                       ("Break length",f"{app.settings['break_minutes']} min"),
@@ -162,7 +162,7 @@ class Renderer:
                     d.rounded_rectangle((10,y-3,310,y+18),4,fill=self.panel)
                 self.text((20,y), label, 13)
                 self.text((300,y), value, 13, anchor="ra")
-            self.footer("5/7 Move   6 Cycle   +/- Fine   4 Home")
+            self.footer("F/X Move   6 Cycle   +/- Fine   4 Home")
         elif screen == "about":
             self.text((160, 48), "A small friend for your small wins.", 15, anchor="mm", width=300)
             self.text((160, 74), "Finish focus minutes. Earn 10 XP each.", 12, self.muted, "mm", width=300)

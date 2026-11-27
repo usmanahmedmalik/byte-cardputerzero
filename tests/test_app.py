@@ -22,6 +22,27 @@ class AppWorkflowTests(unittest.TestCase):
     def tearDown(self):
         self.temporary.cleanup()
 
+    def test_factory_arrow_keys_navigate_without_opening_focus(self):
+        from byte_app.platform import LINUX_KEYS
+        self.app.handle("menu", 0)
+        self.app.handle(LINUX_KEYS[45], 0)  # X / down
+        self.assertEqual((self.app.screen, self.app.selection), ("menu", 1))
+        self.app.handle(LINUX_KEYS[33], 0)  # F / up
+        self.assertEqual((self.app.screen, self.app.selection), ("menu", 0))
+        self.app.handle(LINUX_KEYS[45], 0)
+        self.app.handle("enter", 0)
+        self.assertEqual(self.app.screen, "history")
+        self.app.handle("back", 0)
+        self.app.handle(LINUX_KEYS[33], 0)
+        self.assertEqual(self.app.screen, "focus_setup")
+        self.app.handle(LINUX_KEYS[33], 0)
+        self.assertEqual(self.app.duration, 2)
+        self.app.screen = "settings"
+        before = self.app.settings["focus_minutes"]
+        self.app.handle(LINUX_KEYS[46], 0)  # C / right
+        self.app.handle(LINUX_KEYS[44], 0)  # Z / left
+        self.assertEqual(self.app.settings["focus_minutes"], before)
+
     def begin(self, now=1000):
         self.app.handle("focus", now)
         self.assertEqual(self.app.screen, "focus_setup")
@@ -92,6 +113,7 @@ class AppWorkflowTests(unittest.TestCase):
         self.app.tick(1020)
         self.app.handle("settings", 1020)
         self.app.handle("right", 1020)
+        self.app.handle("back", 1020)
         self.app.handle("focus", 1020)
         self.assertEqual(self.app.screen, "focus")
         self.assertEqual(self.app.timer.session_id, session_id)

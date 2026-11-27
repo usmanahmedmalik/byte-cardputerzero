@@ -81,6 +81,9 @@ class ByteApp:
         self.running = False
 
     def handle(self, action: str, now: float):
+        # F is the factory up key in lists; retain the home focus shortcut.
+        if action == "focus" and self.screen in ("menu", "settings", "history", "focus_setup"):
+            action = "up"
         if action == "quit":
             if self.active:
                 self.exit_after_stop = True

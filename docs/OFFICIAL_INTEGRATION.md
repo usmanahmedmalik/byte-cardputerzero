@@ -2,8 +2,12 @@
 
 Inspected on 27 November 2026. These are upstream source findings, not evidence
 that the same launcher version is installed on the user's factory Debian image.
-No device install, launcher handoff, physical key test, or device RAM measurement
-has been performed for Byte until actual device access is available.
+Device access is now available. Factory APPLaunch 0.6.105, Debian 13.7, Pillow
+11.1.0, framebuffer metadata and keyboard permissions were checked. Version
+0.1.0 was installed and the user confirmed it opens from the launcher. A
+synthetic render-and-pack check measured 22.79 ms/frame and 22.3 MiB peak RSS.
+Version 0.1.1 corrects factory F/X/Z/C navigation; physical navigation and return
+to launcher remain under acceptance testing. No key events were recorded.
 
 ## Sources inspected
 
@@ -81,7 +85,7 @@ python3 tools/build_package.py
 ```
 
 The standard-library builder writes
-`dist/byte-cardputerzero_0.1.0_all.deb`. It creates a Debian `ar` container with
+`dist/byte-cardputerzero_0.1.1_all.deb`. It creates a Debian `ar` container with
 `debian-binary`, `control.tar.gz`, and `data.tar.gz`, without requiring dpkg,
 Docker, a cross-compiler, root, or network access. Archive ownership is root,
 entry-point mode is 0755, and ordinary files are 0644. Content ordering and

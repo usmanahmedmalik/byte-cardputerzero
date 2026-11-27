@@ -1,7 +1,7 @@
 # Byte for Cardputer Zero
 
 A small offline companion that keeps you company while you focus. Designed for
-the factory Debian OS and its 320 × 170 display. Version 0.1.0 is the first
+the factory Debian OS and its 320 × 170 display. Version 0.1.1 is the first
 installable milestone; actual installation and launcher return still need to be
 verified on the physical device.
 
@@ -41,14 +41,14 @@ device mode imports Pillow and the Python standard library.
 
 | Key | Action |
 | --- | --- |
-| `5` / `7`, or Up / Down | Move through menus; adjust session duration |
+| `F` / `X`, `5` / `7`, or Up / Down | Move through menus; adjust session duration |
 | `6` or Enter | Select, start focus, pause/resume, or cycle a setting |
 | `8` or Right | Select; increment a numeric setting |
-| `-` / `=` (or Left / Right) | Decrease / increase the selected numeric setting |
+| `Z` / `C`, `-` / `=` (or Left / Right) | Decrease / increase the selected numeric setting |
 | `4`, Backspace or a short Escape | Back; stop confirmation during focus; exit from home |
 | Space | Pause / resume |
 | `M` | Open menu; timer continues while navigating |
-| `F`, `H`, `S` | Focus, history, settings shortcuts outside the timer screen |
+| `F`, `H`, `S` | Focus from home; history and settings shortcuts outside the timer screen |
 | `Q` | Return to launcher; confirms before ending an active session |
 
 The physical launcher may reserve **held Escape** for terminating external apps.
@@ -68,7 +68,7 @@ python3 tools/build_package.py
 ```
 
 The build uses only the standard library and works on macOS without dpkg or
-cross-compilation. It writes `dist/byte-cardputerzero_0.1.0_all.deb`. The archive
+cross-compilation. It writes `dist/byte-cardputerzero_0.1.1_all.deb`. The archive
 uses `Architecture: all` because it contains Python and image assets, rather
 than an architecture-specific executable. Device code requires Python 3.11+
 and Pillow 9.2+. The factory device was reported to have Python 3.13.5 and Pillow;
@@ -81,16 +81,19 @@ template, packaging paths, pinned source commits and launcher lifecycle.
 
 ## Device installation, after access is available
 
-The development session could reach SSH at `usman@192.168.1.62`, but key-based
-authentication was rejected. No files were copied to the device and no package
-was installed. No password is included or assumed.
+SSH key access was authorized on 27 November 2026. Version 0.1.0 was installed
+and the user confirmed Byte opens from the factory launcher. The 0.1.1 update
+adds factory F/X/Z/C navigation. Passwords are entered only in the user terminal.
+Framebuffer metadata and keyboard permissions passed on the device; a synthetic
+render-and-pack benchmark measured 22.79 ms/frame and 22.3 MiB peak RSS.
+Physical navigation and launcher return are still undergoing acceptance.
 
 Once SSH authentication is configured and device compatibility is checked, the
 standard manual installation is:
 
 ```sh
-scp dist/byte-cardputerzero_0.1.0_all.deb usman@192.168.1.62:~/
-ssh -t usman@192.168.1.62 'sudo apt install ./byte-cardputerzero_0.1.0_all.deb'
+scp dist/byte-cardputerzero_0.1.1_all.deb usman@192.168.1.62:~/
+ssh -t usman@192.168.1.62 'sudo apt install ./byte-cardputerzero_0.1.1_all.deb'
 ```
 
 Then open **Byte** from the original launcher. Do not start the framebuffer app
@@ -133,4 +136,4 @@ Device acceptance comes next: launch/exit, physical keys, saved settings,
 pause/resume, completed-session XP, restart recovery, CPU and RAM measurements.
 Later work can add opt-in Mac activity summaries, an authorized ChatGPT
 integration or OmniRoute alternative, voice and richer statistics. No AI
-credentials, monitoring agent or speculative integration are part of 0.1.0.
+credentials, monitoring agent or speculative integration are part of 0.1.1.
