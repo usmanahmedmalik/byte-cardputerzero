@@ -1,7 +1,7 @@
 # Byte for Cardputer Zero
 
 An animated pocket companion, focus timer and text-only AI chat app for the
-factory Debian OS and its 320 × 170 display. Current version: **0.2.0**.
+factory Debian OS and its 320 × 170 display. Current version: **0.2.1**.
 
 ## Companion and focus
 
@@ -14,29 +14,41 @@ loss can lose that final interval. Closed-app time is never counted as focus.
 
 The user verified version 0.1.1 on the device: opening from the original launcher,
 animation, F/X menu navigation, focus controls, saved completed history/XP after
-reopening, and clean return to the original launcher. Chat in 0.2.0 has local
-automated coverage; live API and physical typing acceptance require setup below.
+reopening, and clean return to the original launcher. Chat has automated coverage. The OmniRoute chat endpoint has returned a live
+reply on the Mac; the device chat and physical typing acceptance are next.
 
 ## AI chat setup
 
-The user selected their own OpenAI API key. Enter it **privately in an interactive
-SSH terminal**, never in a message, shell command argument, source file or Git:
+The selected provider is **OmniRoute**, with model **`cx/gpt-6-sol`**. No OpenAI
+API key is needed. On the Mac, the gateway base is `http://localhost:20128/v1`.
+On the Cardputer, use the Mac's LAN address: `http://192.168.1.170:20128/v1`.
+`localhost` on the Cardputer means the Cardputer itself. Keep the Mac awake and
+OmniRoute running on the same network; update the address if DHCP changes it.
+
+The selected chat endpoint accepted requests without a key. Its `/v1/models`
+endpoint returned 401 independently, so model discovery is not a prerequisite.
+Byte sends no Authorization header when the optional OmniRoute key is blank.
+It uses the selected model and gateway only; failed requests do not retry or
+fall back to the separately billed OpenAI API. OmniRoute's upstream connection
+and routing settings still determine the allowance/billing used by that server.
+
+To change settings privately in an interactive SSH terminal:
 
 ```sh
 byte-cardputerzero --configure-ai
 ```
 
-The hidden prompt asks for the key, then a model (Enter accepts `gpt-4.1-mini`).
-It stores a mode-0600 file at
-`$XDG_CONFIG_HOME/byte-cardputerzero/ai.json`, or
+Enter the Mac base URL and model above, then Enter for no key. Configuration is
+an atomic mode-0600 file at `$XDG_CONFIG_HOME/byte-cardputerzero/ai.json`, otherwise
 `~/.config/byte-cardputerzero/ai.json`. Setup sends no request. Reopen Byte after
-changing it. This is an OpenAI API connection using your own key, independent
-of this Codex conversation. Requests use the API account's quota and billing.
+changing it. Explicit direct API setup remains available with `--ai-provider
+openai`, but it uses separate API billing and is not the selected connection.
 
 Open **Talk to Byte** in the menu, or press **T** on home. Type normally, including
 F, X, Q and numbers; these are characters in the compose box. Enter submits the
 message. The app sends only submitted chat and bounded conversation context to
-OpenAI over verified HTTPS. It does not send focus history, XP, device files,
+your configured OmniRoute server. This selected local gateway uses HTTP on your
+LAN, with no key; HTTPS gateways use normal certificate verification. It does not send focus history, XP, device files,
 screenshots or activity data. It never sends anything automatically on launch,
 configuration or reconnect, and it performs no automatic request retries.
 
@@ -61,7 +73,8 @@ History is **off by default**. When enabled, the latest 24 messages within a
 with mode 0600. Turning it off removes that saved conversation file; the current
 conversation stays in memory until you clear it or close Byte. Unsent drafts
 remain only in memory and are never saved. This switch controls local saves,
-not OpenAI's service-side data policies. Requests set `store: false`.
+not the gateway's or upstream provider's logging/retention policies. Byte asks
+OmniRoute to skip response cache and memory injection; server settings still apply.
 
 The screen shows setup needed, ready, thinking or connection problems. A single
 background request keeps navigation and the focus timer responsive. Replies,
@@ -112,7 +125,7 @@ checkpoints. Device runtime needs only Python 3.11+, Pillow 9.2+ and the standar
 library; pygame 2.6.1 is used only for preview. No new dependency is added by chat.
 
 The standard-library builder works on macOS without dpkg, Docker or compilation.
-It creates `dist/byte-cardputerzero_0.2.0_all.deb`, a reproducible Debian archive
+It creates `dist/byte-cardputerzero_0.2.1_all.deb`, a reproducible Debian archive
 with root-owned app files and the official APPLaunch desktop entry/icon. The
 package has no service, maintainer scripts, OS configuration or permission edits.
 See [official integration notes](docs/OFFICIAL_INTEGRATION.md) for pinned sources.
@@ -123,12 +136,12 @@ SSH is `usman@192.168.1.62`. The user authorized a development key; passwords ar
 entered privately in their terminal. Device checks found Debian 13.7, aarch64,
 Python 3.13.5, Pillow 11.1.0 and APPLaunch 0.6.105. RGB565 framebuffer metadata
 and keyboard permissions passed. Version 0.1.0's synthetic render-and-pack check
-measured 22.79 ms/frame and 22.3 MiB peak RSS. Chat's live HTTP memory and latency
-still require an authorized real request.
+measured 22.79 ms/frame and 22.3 MiB peak RSS. The Mac OmniRoute endpoint has returned a real response without a key; device
+chat and physical typing acceptance are still being checked.
 
 ```sh
-scp dist/byte-cardputerzero_0.2.0_all.deb usman@192.168.1.62:~/
-ssh -t usman@192.168.1.62 'sudo dpkg -i ~/byte-cardputerzero_0.2.0_all.deb'
+scp dist/byte-cardputerzero_0.2.1_all.deb usman@192.168.1.62:~/
+ssh -t usman@192.168.1.62 'sudo dpkg -i ~/byte-cardputerzero_0.2.1_all.deb'
 ```
 
 Launch Byte from APPLaunch; do not draw over the launcher from an SSH shell.

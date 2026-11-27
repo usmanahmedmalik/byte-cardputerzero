@@ -8,8 +8,8 @@ Device access is now available. Factory APPLaunch 0.6.105, Debian 13.7, Pillow
 synthetic render-and-pack check measured 22.79 ms/frame and 22.3 MiB peak RSS.
 Version 0.1.1 corrected factory F/X/Z/C navigation. The user verified physical
 navigation, timer pause/resume, completed focus history and XP after reopening,
-and return to the launcher. Version 0.2.0 adds explicit text chat; its live API
-and physical text-entry acceptance require the user-configured API key. No
+and return to the launcher. Version 0.2.0 adds explicit text chat; version 0.2.1 selects the user-supplied OmniRoute endpoint and cx/gpt-6-sol
+without a key. Physical chat acceptance remains under test. No
 background key events are recorded.
 
 ## Sources inspected

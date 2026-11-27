@@ -40,7 +40,7 @@ def render_chat(renderer, app, now):
             lines += wrap_text(renderer,error)
         if not lines:
             lines = wrap_text(renderer,"Hi, human. What are we working on?" if chat and chat.client else
-                              "Enter your API key privately in SSH: byte-cardputerzero --configure-ai. Then reopen Byte.")
+                              "Set up OmniRoute in SSH: byte-cardputerzero --configure-ai. Use the Mac IP, then reopen Byte.")
         renderer._chat_lines=lines
     lines=renderer._chat_lines
     app.chat_scroll=min(app.chat_scroll,max(0,len(lines)-5))

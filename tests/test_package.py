@@ -72,7 +72,7 @@ class PackageTests(unittest.TestCase):
         for name in ("byte-cardputerzero", "byte-cardputerzero.desktop"):
             (self.root / "packaging" / name).write_bytes((_BUILDER.parents[1] / "packaging" / name).read_bytes())
         (self.root / "app-builder.json").write_text(json.dumps({
-            "package_name": "byte-cardputerzero", "version": "0.2.0"}), encoding="utf-8")
+            "package_name": "byte-cardputerzero", "version": "0.2.1"}), encoding="utf-8")
 
     def build(self, epoch=1234567890):
         return builder.build_package(self.root, epoch=epoch).read_bytes()
@@ -84,7 +84,7 @@ class PackageTests(unittest.TestCase):
         _, files = read_tar(members["control.tar.gz"])
         self.assertEqual(set(files), {"control"})  # No scripts or service installation hooks.
         control = files["control"].decode()
-        for field in ("Package: byte-cardputerzero\n", "Version: 0.2.0\n",
+        for field in ("Package: byte-cardputerzero\n", "Version: 0.2.1\n",
                       "Architecture: all\n", "Maintainer: Usman Ahmed Malik <usmanmalik.me@gmail.com>\n",
                       "Depends: python3 (>= 3.11), python3-pil (>= 9.2)\n"):
             self.assertIn(field, control)

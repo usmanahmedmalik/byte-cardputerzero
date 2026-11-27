@@ -293,13 +293,14 @@ def main(argv=None) -> int:
     parser.add_argument("--framebuffer", default="/dev/fb0")
     parser.add_argument("--input-device", help="Override factory keyboard event device")
     parser.add_argument("--state-file", type=Path, default=None)
-    parser.add_argument("--configure-ai", action="store_true", help="Enter an OpenAI API key privately in this terminal")
+    parser.add_argument("--ai-provider", choices=("omniroute", "openai"), default="omniroute")
+    parser.add_argument("--configure-ai", action="store_true", help="Configure an OmniRoute gateway privately in this terminal")
     parser.add_argument("--check", action="store_true", help="Validate imports and storage without accessing display/input")
     args = parser.parse_args(argv)
     try:
         if args.configure_ai:
             from .chat import configure
-            configure()
+            configure(args.ai_provider)
             return 0
         from .render import Renderer
         renderer = Renderer()
