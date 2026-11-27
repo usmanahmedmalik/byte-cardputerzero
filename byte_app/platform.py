@@ -159,7 +159,7 @@ class FramebufferDisplay:
 LINUX_KEYS = {
     1: "back", 5: "back", 6: "up", 7: "enter", 8: "down", 9: "right",
     12: "left", 13: "right", 14: "back", 16: "quit", 28: "enter", 31: "settings", 33: "focus",
-    35: "history", 44: "left", 45: "down", 46: "right", 50: "menu", 57: "pause", 103: "up", 105: "left",
+    25: "pet", 35: "history", 44: "left", 45: "down", 46: "right", 50: "menu", 57: "pause", 103: "up", 105: "left",
     106: "right", 108: "down", 96: "enter",
 }
 REPEAT_ACTIONS = frozenset(("up", "down", "left", "right"))
@@ -269,7 +269,7 @@ class DesktopDisplay:
                 pygame.K_MINUS: "left", pygame.K_EQUALS: "right", pygame.K_PLUS: "right",
                 pygame.K_RETURN: "enter", pygame.K_KP_ENTER: "enter", pygame.K_6: "enter",
                 pygame.K_SPACE: "pause", pygame.K_q: "quit", pygame.K_m: "menu",
-                pygame.K_x: "down", pygame.K_z: "left", pygame.K_c: "right",
+                pygame.K_p: "pet", pygame.K_x: "down", pygame.K_z: "left", pygame.K_c: "right",
                 pygame.K_f: "focus", pygame.K_h: "history", pygame.K_s: "settings",
             }
             pygame.key.set_repeat(350, 100)

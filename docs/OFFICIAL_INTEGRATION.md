@@ -9,9 +9,10 @@ synthetic render-and-pack check measured 22.79 ms/frame and 22.3 MiB peak RSS.
 Version 0.1.1 corrected factory F/X/Z/C navigation. The user verified physical
 navigation, timer pause/resume, completed focus history and XP after reopening,
 and return to the launcher. The user also confirmed the 0.2.1 OmniRoute chat
-worked, then asked to remove chat. Version 0.3.0 removes AI/networking, text
+worked, then asked to remove chat. Version 0.3.0 removed AI/networking, text
 compose and provider configuration, restoring the offline companion/focus app.
-Existing progress uses the same schema and paths. Retired app-owned chat/config
+Version 0.4.0 adds the full-body character and P-key pet interaction, with no
+new hardware integrations. Existing progress uses the same schema and paths. Retired app-owned chat/config
 files are archived on the device, separately from focus history and XP.
 
 ## Sources inspected

@@ -79,7 +79,7 @@ class KeyboardTests(unittest.TestCase):
     def test_only_commands_are_emitted_and_select_repeat_is_ignored(self):
         events = b"".join(INPUT_EVENT.pack(0, 0, kind, code, value) for kind, code, value in (
             (1, 30, 1), (1, 6, 1), (1, 6, 2), (1, 7, 1), (1, 7, 2),
-            (1, 1, 0), (1, 1, 1), (1, 12, 1), (1, 13, 1), (0, 0, 0),
+            (1, 1, 0), (1, 1, 1), (1, 25, 1), (1, 25, 2), (1, 12, 1), (1, 13, 1), (0, 0, 0),
         ))
         read_fd, write_fd = os.pipe()
         os.set_blocking(read_fd, False)
@@ -88,7 +88,7 @@ class KeyboardTests(unittest.TestCase):
         ):
             keyboard = EvdevKeyboard()
             os.write(write_fd, events)
-            self.assertEqual(keyboard.poll(), ["up", "up", "enter", "back", "left", "right"])
+            self.assertEqual(keyboard.poll(), ["up", "up", "enter", "back", "pet", "left", "right"])
             self.assertEqual(keyboard.poll(), [])
             keyboard.close()
             keyboard.close()

@@ -46,35 +46,6 @@ class Renderer:
         self.draw_context.line((10, 147, 310, 147), fill=self.panel)
         self.text((160, 158), value, 10, self.muted, "mm", width=300)
 
-    def face(self, now, center=(160, 76), scale=1.0, focused=False, happy=False):
-        d = self.draw_context
-        x, y = center
-        if getattr(self, "level", 1) >= 3:
-            stem = int(y-19*scale)
-            d.line((x, stem, x, int(y-34*scale)), fill=self.fg, width=max(1, int(2*scale)))
-            d.ellipse((x-int(10*scale),int(y-36*scale),x,int(y-29*scale)),fill=self.fg)
-            d.ellipse((x,int(y-40*scale),x+int(10*scale),int(y-33*scale)),fill=self.fg)
-            if self.level >= 6:
-                d.ellipse((x-int(4*scale),int(y-41*scale),x+int(4*scale),int(y-33*scale)),fill=self.muted)
-        sway = 0 if focused else math.sin(now * .9) * 3
-        blink = (now % 4.7) > 4.5
-        mood = int(now // 12) % 3
-        eye_h = 3 if blink else 16 if focused else 22 if mood == 1 else 34
-        for offset in (-46, 46):
-            left = int(x + (offset - 17 + sway) * scale)
-            top = int(y - eye_h * scale / 2)
-            d.rounded_rectangle((left, top, left + int(34 * scale), top + max(2, int(eye_h * scale))),
-                                radius=max(1, int(min(7, eye_h / 2) * scale)), fill=self.fg)
-            if not blink and not focused:
-                d.rectangle((left + int(6*scale), top+int(5*scale), left+int(10*scale), top+int(9*scale)), fill=self.bg)
-        mouth_y = int(y + 26 * scale)
-        if focused:
-            d.line((int(x-10*scale), mouth_y, int(x+10*scale), mouth_y), fill=self.fg, width=max(1, int(3*scale)))
-        elif mood == 2 and not happy:
-            d.ellipse((int(x-5*scale), mouth_y, int(x+5*scale), mouth_y+int(10*scale)), outline=self.fg, width=max(1,int(2*scale)))
-        else:
-            d.arc((int(x-18*scale), mouth_y-int(12*scale), int(x+18*scale), mouth_y+int(12*scale)), 0, 180, fill=self.fg, width=max(1, int(3*scale)))
-
     def draw(self, app, now):
         self.bg, self.fg, self.panel, self.muted = PALETTES[app.settings["theme"]]
         image = Image.new("RGB", (WIDTH, HEIGHT), self.bg)
@@ -86,21 +57,25 @@ class Renderer:
                  "about":"MEET BYTE", "confirm_stop":"FINISH EARLY?"}.get(screen, "BYTE")
         self.text((12, 9), title, 11)
         self.text((308, 9), datetime.now().strftime("%H:%M"), 11, self.muted, "ra")
-        d.line((10, 26, 310, 26), fill=self.panel)
+        if screen != "home":
+            d.line((10, 26, 310, 26), fill=self.panel)
         xp = app.repo.state["xp"]
         level = 1 + xp // 500
         self.level = level
         if screen == "home":
             self.text((12, 33), f"LV {level}  {self.stage(level)}", 10, self.muted)
             self.text((308, 33), f"{xp} XP", 10, self.muted, "ra")
-            self.face(now, (160, 76))
-            hour = datetime.now().hour
-            greeting = "Good morning, human." if hour < 12 else "Good afternoon, human." if hour < 18 else "Good evening, human."
-            message = "Your focus timer is still running." if app.active else greeting
-            self.text((160, 124), message, 13, anchor="mm", width=300)
             if app.notice:
-                self.text((160, 138), "Recovered saved progress. H: history", 10, self.muted, "mm")
-            self.footer("6 Menu    F Focus    H History    4 Exit")
+                self.text((12,49), "Save recovered",10,self.muted,width=85)
+                self.text((12,62), "H: History",10,self.muted,width=85)
+            from .companion import draw_creature
+            pose = app.companion.sample(now, "home")
+            draw_creature(d, (160, 140), color=self.fg, ink=self.bg, pose=pose, level=level)
+            label = {"idle":"Just here.", "curious":"Hmm?", "tired":"Getting cosy.", "asleep":"Zzz...", "happy":"Hehe!"}.get(pose.state,"Hello!")
+            self.text((12,121), label,11,self.muted,width=88)
+            if app.active:
+                self.text((308,121),clock(app.timer.remaining(now)),12,self.muted,"ra")
+            self.footer("P Pet    F Focus    M Menu    4 Exit")
         elif screen == "menu":
             for i, label in enumerate(app.MENU):
                 y = 34 + i*21
@@ -117,7 +92,10 @@ class Renderer:
             paused = app.timer.phase == "paused"
             self.text((14, 36), "PAUSED" if paused else "BREAK" if app.kind == "break" else "IN THE ZONE", 10, self.muted)
             self.text((90, 80), clock(app.timer.remaining(now)), 40, anchor="mm")
-            self.face(now, (246, 73), .58, focused=not paused)
+            from .companion import draw_creature
+            mode = "paused" if paused else "break" if app.kind == "break" else "focus"
+            pose = app.companion.sample(now, mode)
+            draw_creature(d, (248,107), .58, self.fg, self.bg, pose,level)
             d.rounded_rectangle((14, 111, 306, 116), 2, fill=self.panel)
             progress = min(1, app.timer.elapsed(now) / max(1, app.timer.planned_seconds))
             if progress > 0:
@@ -130,7 +108,9 @@ class Renderer:
             self.text((160, 108), "XP is earned by finishing a focus timer.", 11, self.muted, "mm", width=300)
             self.footer("6 Save & exit    4 Keep going" if app.exit_after_stop else "6 Save & stop    4 Keep going")
         elif screen == "complete":
-            self.face(now, (76, 71), .65, happy=True)
+            from .companion import draw_creature
+            pose = app.companion.sample(now, "complete")
+            draw_creature(d, (75,119), .62, self.fg,self.bg,pose,level)
             self.text((219, 62), f"+{app.last_award} XP" if app.last_award else "Break complete", 20, anchor="mm")
             self.text((219, 86), f"Level {level} - {self.stage(level)}", 12, self.muted, "mm")
             self.text((160, 127), "A little progress adds up.", 13, anchor="mm")

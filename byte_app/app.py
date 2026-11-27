@@ -10,6 +10,7 @@ import sys
 import time
 
 from .core import FocusTimer, Repository
+from .companion import Companion
 
 
 class ByteApp:
@@ -19,6 +20,7 @@ class ByteApp:
         self.repo = repository
         recovered = self.repo.recover_interrupted() if recover else None
         self.timer = FocusTimer()
+        self.companion = Companion()
         self.screen = "home"
         self.selection = 0
         self.history_offset = 0
@@ -81,6 +83,9 @@ class ByteApp:
         self.running = False
 
     def handle(self, action: str, now: float):
+        self.companion.interact(now, pet=action == "pet" and self.screen == "home")
+        if action == "pet":
+            return
         # F is the factory up key in lists; retain the home focus shortcut.
         if action == "focus" and self.screen in ("menu", "settings", "history", "focus_setup"):
             action = "up"
