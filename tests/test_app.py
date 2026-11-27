@@ -43,6 +43,24 @@ class AppWorkflowTests(unittest.TestCase):
         self.app.handle(LINUX_KEYS[44], 0)  # Z / left
         self.assertEqual(self.app.settings["focus_minutes"], before)
 
+    def test_retired_chat_shortcuts_and_setup_do_not_open_connections(self):
+        from contextlib import redirect_stderr
+        from unittest.mock import patch
+        with patch("socket.socket", side_effect=AssertionError("network is disabled")):
+            self.app.handle("chat", 0)
+            self.assertEqual(self.app.screen, "home")
+            self.app.handle("menu", 0)
+            self.app.selection = 3
+            self.app.handle("enter", 0)
+            self.assertEqual(self.app.screen, "about")
+            self.app.handle("back", 0)
+            self.begin()
+            self.app.tick(1060)
+            self.assertEqual(self.repository.state["xp"], 10)
+            with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as caught:
+                main(["--configure-ai"])
+            self.assertEqual(caught.exception.code, 2)
+
     def begin(self, now=1000):
         self.app.handle("focus", now)
         self.assertEqual(self.app.screen, "focus_setup")

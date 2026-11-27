@@ -1,3 +1,3 @@
-"""Byte: a small companion and focus/chat app for Cardputer Zero."""
+"""Byte: a small offline companion and focus app for Cardputer Zero."""
 
-__version__ = "0.2.1"
+__version__ = "0.3.0"

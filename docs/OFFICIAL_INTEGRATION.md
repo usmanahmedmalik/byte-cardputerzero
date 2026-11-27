@@ -8,9 +8,11 @@ Device access is now available. Factory APPLaunch 0.6.105, Debian 13.7, Pillow
 synthetic render-and-pack check measured 22.79 ms/frame and 22.3 MiB peak RSS.
 Version 0.1.1 corrected factory F/X/Z/C navigation. The user verified physical
 navigation, timer pause/resume, completed focus history and XP after reopening,
-and return to the launcher. Version 0.2.0 adds explicit text chat; version 0.2.1 selects the user-supplied OmniRoute endpoint and cx/gpt-6-sol
-without a key. Physical chat acceptance remains under test. No
-background key events are recorded.
+and return to the launcher. The user also confirmed the 0.2.1 OmniRoute chat
+worked, then asked to remove chat. Version 0.3.0 removes AI/networking, text
+compose and provider configuration, restoring the offline companion/focus app.
+Existing progress uses the same schema and paths. Retired app-owned chat/config
+files are archived on the device, separately from focus history and XP.
 
 ## Sources inspected
 
@@ -116,6 +118,5 @@ Then launch from the physical launcher, exercise each navigation action, timer,
 pause/resume, completion, settings and restart recovery, and verify ordinary
 exit and launcher-requested termination both return cleanly to home. Measure RAM
 and CPU on the device and check that no orphan process remains. No camera,
-screen-capture, microphone, activity-monitoring, or keystroke-logging features
-are included. Chat compose text is handled only while composing, and submitted
-chat can be saved locally only when enabled.
+screen-capture, microphone, activity-monitoring, network client or keystroke
+logging is included in this offline milestone.
