@@ -83,7 +83,7 @@ class Renderer:
         title = {"home":"BYTE", "menu":"YOUR SPACE", "focus_setup":"MAKE A LITTLE SPACE",
                  "focus":"TAKE A BREATHER" if app.kind == "break" else "FOCUS SESSION",
                  "complete":"NICELY DONE", "history":"HISTORY & XP", "settings":"SETTINGS",
-                 "about":"MEET BYTE", "confirm_stop":"FINISH EARLY?"}.get(screen, "BYTE")
+                 "chat":"TALK TO BYTE", "about":"MEET BYTE", "confirm_stop":"FINISH EARLY?"}.get(screen, "BYTE")
         self.text((12, 9), title, 11)
         self.text((308, 9), datetime.now().strftime("%H:%M"), 11, self.muted, "ra")
         d.line((10, 26, 310, 26), fill=self.panel)
@@ -100,7 +100,10 @@ class Renderer:
             self.text((160, 124), message, 13, anchor="mm", width=300)
             if app.notice:
                 self.text((160, 138), "Recovered saved progress. H: history", 10, self.muted, "mm")
-            self.footer("6 Menu    F Focus    H History    4 Exit")
+            self.footer("6 Menu    F Focus    T Chat    4 Exit")
+        elif screen == "chat":
+            from .chat_view import render_chat
+            render_chat(self, app, now)
         elif screen == "menu":
             for i, label in enumerate(app.MENU):
                 y = 34 + i*21

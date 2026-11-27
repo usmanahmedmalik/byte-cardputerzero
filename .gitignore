@@ -6,3 +6,9 @@ dist/
 build/
 *.egg-info/
 .byte-preview/
+
+# Private AI settings and local chat state
+ai.json
+chat.json
+.env
+.env.*

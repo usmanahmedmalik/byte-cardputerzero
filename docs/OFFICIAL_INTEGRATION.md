@@ -6,8 +6,11 @@ Device access is now available. Factory APPLaunch 0.6.105, Debian 13.7, Pillow
 11.1.0, framebuffer metadata and keyboard permissions were checked. Version
 0.1.0 was installed and the user confirmed it opens from the launcher. A
 synthetic render-and-pack check measured 22.79 ms/frame and 22.3 MiB peak RSS.
-Version 0.1.1 corrects factory F/X/Z/C navigation; physical navigation and return
-to launcher remain under acceptance testing. No key events were recorded.
+Version 0.1.1 corrected factory F/X/Z/C navigation. The user verified physical
+navigation, timer pause/resume, completed focus history and XP after reopening,
+and return to the launcher. Version 0.2.0 adds explicit text chat; its live API
+and physical text-entry acceptance require the user-configured API key. No
+background key events are recorded.
 
 ## Sources inspected
 
@@ -85,7 +88,7 @@ python3 tools/build_package.py
 ```
 
 The standard-library builder writes
-`dist/byte-cardputerzero_0.1.1_all.deb`. It creates a Debian `ar` container with
+`dist/byte-cardputerzero_0.2.0_all.deb`. It creates a Debian `ar` container with
 `debian-binary`, `control.tar.gz`, and `data.tar.gz`, without requiring dpkg,
 Docker, a cross-compiler, root, or network access. Archive ownership is root,
 entry-point mode is 0755, and ordinary files are 0644. Content ordering and
@@ -114,4 +117,5 @@ pause/resume, completion, settings and restart recovery, and verify ordinary
 exit and launcher-requested termination both return cleanly to home. Measure RAM
 and CPU on the device and check that no orphan process remains. No camera,
 screen-capture, microphone, activity-monitoring, or keystroke-logging features
-are part of this milestone.
+are included. Chat compose text is handled only while composing, and submitted
+chat can be saved locally only when enabled.

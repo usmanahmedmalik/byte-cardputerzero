@@ -13,7 +13,7 @@ from .core import FocusTimer, Repository
 
 
 class ByteApp:
-    MENU = ("Focus session", "History & XP", "Settings", "Meet Byte", "Return to launcher")
+    MENU = ("Focus session", "History & XP", "Settings", "Talk to Byte", "Return to launcher")
 
     def __init__(self, repository: Repository, recover: bool = True):
         self.repo = repository
@@ -29,6 +29,61 @@ class ByteApp:
         self.last_award = 0
         self.notice = getattr(repository, "recovery_message", "") or ("Recovered unfinished focus." if recovered else "")
         self.exit_after_stop = False
+        self.chat = None
+        self.chat_compose = True
+        self.chat_draft = ""
+        self.chat_cursor = 0
+        self.chat_scroll = 0
+        self.chat_clear_confirm = False
+
+    def open_chat(self):
+        if self.chat is None:
+            from .chat import ChatSession
+            self.chat = ChatSession(self.repo.path.parent / "chat.json")
+        self.screen = "chat"
+
+    def handle_chat(self, action):
+        chat = self.chat
+        if self.chat_clear_confirm:
+            if action == "enter":
+                chat.clear()
+                self.chat_scroll = 0
+            self.chat_clear_confirm = False
+        elif action == "back":
+            if self.chat_compose:
+                self.chat_compose = False
+            else:
+                self.screen = "home"
+        elif action == "tab":
+            self.chat_compose = not self.chat_compose
+        elif self.chat_compose:
+            cursor = self.chat_cursor
+            if action.startswith("text:"):
+                text = "".join(c for c in action[5:] if c.isprintable())[:1000-len(self.chat_draft)]
+                self.chat_draft = self.chat_draft[:cursor] + text + self.chat_draft[cursor:]
+                self.chat_cursor += len(text)
+            elif action == "backspace" and cursor:
+                self.chat_draft = self.chat_draft[:cursor-1] + self.chat_draft[cursor:]
+                self.chat_cursor -= 1
+            elif action == "delete":
+                self.chat_draft = self.chat_draft[:cursor] + self.chat_draft[cursor+1:]
+            elif action in ("edit_left", "edit_right"):
+                self.chat_cursor = max(0, min(len(self.chat_draft), cursor + (1 if action == "edit_right" else -1)))
+            elif action in ("edit_home", "edit_end"):
+                self.chat_cursor = 0 if action == "edit_home" else len(self.chat_draft)
+            elif action == "enter" and chat.send(self.chat_draft):
+                self.chat_draft, self.chat_cursor, self.chat_scroll = "", 0, 0
+            elif action in ("up", "down"):
+                self.chat_scroll = max(0, self.chat_scroll + (1 if action == "up" else -1))
+        else:
+            if action in ("focus", "up", "down"):
+                self.chat_scroll = max(0, self.chat_scroll + (1 if action in ("focus", "up") else -1))
+            elif action == "enter":
+                self.chat_compose = True
+            elif action == "settings":
+                chat.toggle_history()
+            elif action == "new_chat" and not chat.busy:
+                self.chat_clear_confirm = True
 
     @property
     def settings(self):
@@ -68,6 +123,8 @@ class ByteApp:
         self.repo.checkpoint(None)
 
     def tick(self, now: float):
+        if self.chat and self.chat.poll():
+            self.chat_scroll = 0
         if self.timer.tick(now):
             self.exit_after_stop = False
             self.finish(now)
@@ -76,11 +133,23 @@ class ByteApp:
             self.checkpoint(now)
 
     def shutdown(self, now: float):
+        if self.chat:
+            self.chat.close()
         if self.active:
             self.finish(now)
         self.running = False
 
     def handle(self, action: str, now: float):
+        if self.screen == "chat":
+            if action == "quit":
+                self.screen = "home"
+                self.handle("quit", now)
+            else:
+                self.handle_chat(action)
+            return
+        if action == "chat" and self.screen != "confirm_stop":
+            self.open_chat()
+            return
         # F is the factory up key in lists; retain the home focus shortcut.
         if action == "focus" and self.screen in ("menu", "settings", "history", "focus_setup"):
             action = "up"
@@ -143,8 +212,10 @@ class ByteApp:
             if action in ("up", "down"):
                 self.selection = (self.selection + (1 if action == "down" else -1)) % len(self.MENU)
             elif action in ("enter", "right"):
-                screen = ("focus" if self.active else "focus_setup", "history", "settings", "about", "exit")[self.selection]
-                if screen == "exit":
+                screen = ("focus" if self.active else "focus_setup", "history", "settings", "chat", "exit")[self.selection]
+                if screen == "chat":
+                    self.open_chat()
+                elif screen == "exit":
                     self.handle("quit", now)
                 else:
                     self.screen, self.selection = screen, 0
@@ -222,9 +293,14 @@ def main(argv=None) -> int:
     parser.add_argument("--framebuffer", default="/dev/fb0")
     parser.add_argument("--input-device", help="Override factory keyboard event device")
     parser.add_argument("--state-file", type=Path, default=None)
+    parser.add_argument("--configure-ai", action="store_true", help="Enter an OpenAI API key privately in this terminal")
     parser.add_argument("--check", action="store_true", help="Validate imports and storage without accessing display/input")
     args = parser.parse_args(argv)
     try:
+        if args.configure_ai:
+            from .chat import configure
+            configure()
+            return 0
         from .render import Renderer
         renderer = Renderer()
         with single_instance(args.state_file or state_path()):
@@ -264,6 +340,7 @@ def run_loop(app, renderer, display, keyboard):
     while app.running:
         start = time.monotonic()
         app.tick(start)
+        keyboard.set_text_mode(app.screen == "chat" and app.chat_compose)
         for action in keyboard.poll():
             app.handle(action, start)
             if not app.running:

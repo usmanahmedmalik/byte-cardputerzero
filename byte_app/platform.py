@@ -159,7 +159,7 @@ class FramebufferDisplay:
 LINUX_KEYS = {
     1: "back", 5: "back", 6: "up", 7: "enter", 8: "down", 9: "right",
     12: "left", 13: "right", 14: "back", 16: "quit", 28: "enter", 31: "settings", 33: "focus",
-    35: "history", 44: "left", 45: "down", 46: "right", 50: "menu", 57: "pause", 103: "up", 105: "left",
+    49: "new_chat", 20: "chat", 35: "history", 44: "left", 45: "down", 46: "right", 50: "menu", 57: "pause", 103: "up", 105: "left",
     106: "right", 108: "down", 96: "enter",
 }
 REPEAT_ACTIONS = frozenset(("up", "down", "left", "right"))
@@ -197,6 +197,9 @@ class EvdevKeyboard:
     def __init__(self, device=None):
         self.fd = None
         self.pending = bytearray()
+        from .text_input import TextInput
+        self.text_input = TextInput()
+        self.text_mode = False
         errors = []
         for candidate in _keyboard_candidates(device):
             try:
@@ -226,11 +229,21 @@ class EvdevKeyboard:
         result = []
         complete = len(self.pending) // INPUT_EVENT.size * INPUT_EVENT.size
         for _, _, kind, code, value in INPUT_EVENT.iter_unpack(self.pending[:complete]):
-            action = LINUX_KEYS.get(code) if kind == 1 else None
-            if action and (value == 1 or (value == 2 and action in REPEAT_ACTIONS)):
-                result.append(action)
+            if kind != 1:
+                continue
+            typed = self.text_input.feed(code, value)
+            if self.text_mode:
+                if typed:
+                    result.append(typed)
+            else:
+                action = LINUX_KEYS.get(code)
+                if action and (value == 1 or (value == 2 and action in REPEAT_ACTIONS)):
+                    result.append(action)
         del self.pending[:complete]
         return result
+
+    def set_text_mode(self, enabled):
+        self.text_mode = enabled
 
     def close(self):
         if self.fd is not None:
@@ -258,6 +271,7 @@ class DesktopDisplay:
         self.closed = False
         self.scale = scale
         self.pressed = set()
+        self.text_mode = False
         try:
             pygame.display.init()
             self.screen = pygame.display.set_mode((WIDTH * scale, HEIGHT * scale))
@@ -269,7 +283,7 @@ class DesktopDisplay:
                 pygame.K_MINUS: "left", pygame.K_EQUALS: "right", pygame.K_PLUS: "right",
                 pygame.K_RETURN: "enter", pygame.K_KP_ENTER: "enter", pygame.K_6: "enter",
                 pygame.K_SPACE: "pause", pygame.K_q: "quit", pygame.K_m: "menu",
-                pygame.K_x: "down", pygame.K_z: "left", pygame.K_c: "right",
+                pygame.K_n: "new_chat", pygame.K_t: "chat", pygame.K_x: "down", pygame.K_z: "left", pygame.K_c: "right",
                 pygame.K_f: "focus", pygame.K_h: "history", pygame.K_s: "settings",
             }
             pygame.key.set_repeat(350, 100)
@@ -290,21 +304,41 @@ class DesktopDisplay:
 
     def poll(self):
         result = []
+        pygame = self.pygame
         for event in self.pygame.event.get():
             if event.type == self.pygame.QUIT:
                 result.append("quit")
             elif event.type == self.pygame.KEYDOWN:
-                action = self.key_map.get(event.key)
+                if self.text_mode:
+                    action = {pygame.K_ESCAPE:"back", pygame.K_BACKSPACE:"backspace", pygame.K_TAB:"tab",
+                              pygame.K_RETURN:"enter", pygame.K_KP_ENTER:"enter", pygame.K_UP:"up", pygame.K_DOWN:"down",
+                              pygame.K_LEFT:"edit_left", pygame.K_RIGHT:"edit_right", pygame.K_HOME:"edit_home",
+                              pygame.K_END:"edit_end", pygame.K_DELETE:"delete"}.get(event.key)
+                else:
+                    action = self.key_map.get(event.key)
                 repeated = event.key in self.pressed or getattr(event, "repeat", False)
                 if action:
                     self.pressed.add(event.key)
-                if action and (not repeated or action in REPEAT_ACTIONS):
+                if action and (not repeated or action in REPEAT_ACTIONS or action in ("backspace", "delete", "edit_left", "edit_right")):
                     result.append(action)
+            elif event.type == self.pygame.TEXTINPUT and self.text_mode:
+                text = "".join(c for c in event.text if c.isprintable())
+                if text:
+                    result.append("text:" + text)
             elif event.type == self.pygame.KEYUP:
                 self.pressed.discard(event.key)
             elif event.type == self.pygame.WINDOWFOCUSLOST:
                 self.pressed.clear()
         return result
+
+    def set_text_mode(self, enabled):
+        if self.text_mode != enabled:
+            self.text_mode = enabled
+            self.pressed.clear()
+            if enabled:
+                self.pygame.key.start_text_input()
+            else:
+                self.pygame.key.stop_text_input()
 
     def close(self):
         if not self.closed:
