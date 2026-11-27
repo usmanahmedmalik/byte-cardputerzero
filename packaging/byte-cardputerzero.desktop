@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Byte
+Comment=Your companion and focus timer
+Exec=/usr/bin/byte-cardputerzero
+Icon=share/images/byte-cardputerzero.png
+Terminal=false
+Categories=Utility;
+StartupNotify=false

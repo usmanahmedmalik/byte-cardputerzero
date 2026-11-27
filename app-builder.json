@@ -1,0 +1,7 @@
+{
+  "package_name": "byte-cardputerzero",
+  "version": "0.1.0",
+  "app_name": "Byte",
+  "bin_name": "byte-cardputerzero",
+  "description": "Animated companion and focus timer for Cardputer Zero"
+}
