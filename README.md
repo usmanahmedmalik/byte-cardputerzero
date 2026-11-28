@@ -1,19 +1,19 @@
 # Byte for Cardputer Zero
 
 An offline animated companion and focus timer for the factory Debian OS and
-320 × 170 display. Current version: **0.4.0**.
+320 × 170 display. Current version: **0.5.0**.
 
-## Current checkpoint — 27 November 2026
+## Current checkpoint — 28 November 2026
 
-Version 0.4.0 is installed on the Cardputer. The user approved the full-body
-character's appearance, and development is paused until the next session.
-The direction is a cute offline desk companion with consistent habits and
-reactions. Chat has been removed.
+The user approved the 0.4.0 full-body character on the Cardputer. Version 0.5.0
+adds read-only pickup/tilt/set-down reactions using its BMI270 motion sensor.
+There is no AI connection, OS change or persistent motion recording. Physical
+motion feel and tilt direction are the next hands-on acceptance check.
 
-All 57 automated tests and the GitHub checks passed for the character release.
-On-device synthetic rendering and RGB565 packing measured about 21–26 ms per
-frame, with 23.6 MiB peak memory. The existing focus settings, history and XP
-use the same save format.
+All 70 local automated tests pass. The real sensor's resting readings and
+motion worker calibration/cleanup were also checked successfully on the unit.
+The 0.4.0 synthetic render/pack benchmark measured about 21–26 ms per frame and
+23.6 MiB peak memory. Progress continues to use the same save format.
 
 ![Byte breathing, blinking and reacting to a pet](docs/previews/byte-alive.gif)
 
@@ -29,6 +29,7 @@ OmniRoute service is not changed or stopped by removing Byte's chat feature.
 - A full-body round creature with little ears, paws, feet and oversized eyes.
 - Breathing/squashing, irregular blinks, curious glances, sleepy poses and pet reactions.
 - A large home character and smaller focus/completion character, in three themes.
+- Optional read-only motion: pickup surprise, tilt lean and a gentle set-down bounce.
 - A 1–180 minute focus timer, pause/resume, stop confirmation and optional break.
 - Factory F/X/Z/C and physical keyboard navigation.
 - Local settings, the latest 500 focus records and lifetime XP.
@@ -53,6 +54,7 @@ closed is never counted as focus.
 | 4, Backspace, short Escape | Back; stop confirmation in focus; exit from home |
 | Space | Pause / resume |
 | P on home | Pet Byte; wakes it and triggers a short happy reaction |
+| R on home | Relearn the current resting pose; keep the device still for about a second |
 | M | Menu; an active timer continues |
 | F on home | Open focus setup or return to the active timer |
 | H / S | History / settings |
@@ -80,7 +82,7 @@ Device runtime uses Python 3.11+, Pillow 9.2+ and the standard library; pygame
 not recover another active timer's checkpoint.
 
 The standard-library package builder creates
-`dist/byte-cardputerzero_0.4.0_all.deb`, without dpkg, Docker or compilation on
+`dist/byte-cardputerzero_0.5.0_all.deb`, without dpkg, Docker or compilation on
 the Mac. It contains only app files, the unique launcher entry/icon and docs.
 No services, maintainer scripts, OS configuration or permission changes are
 included. See [official integration notes](docs/OFFICIAL_INTEGRATION.md).
@@ -88,8 +90,8 @@ included. See [official integration notes](docs/OFFICIAL_INTEGRATION.md).
 ## Installation and data
 
 ```sh
-scp dist/byte-cardputerzero_0.4.0_all.deb usman@192.168.1.62:~/
-ssh -t usman@192.168.1.62 'sudo dpkg -i ~/byte-cardputerzero_0.4.0_all.deb'
+scp dist/byte-cardputerzero_0.5.0_all.deb usman@192.168.1.62:~/
+ssh -t usman@192.168.1.62 'sudo dpkg -i ~/byte-cardputerzero_0.5.0_all.deb'
 ```
 
 Open Byte through APPLaunch. Starting framebuffer drawing directly over the
@@ -124,27 +126,30 @@ progress or awards XP. Existing sprout/bloom growth remains visible on the
 character. Animations use monotonic time and Pillow drawing with no sprite or
 additional runtime dependency.
 
-Motion/pickup reactions, speaker chirps, charging moods, a tiny room and desk
-accessories remain later ideas. Their interfaces exist on this unit, but this
-version does not sample sensors or play audio. The user has approved the
-character's appearance; longer-term comfort, animation timing and daily use
-can guide the next refinements.
+## Motion reactions
+
+Keep the Cardputer still in its usual resting position for about one second
+when opening Byte. Sustained movement wakes it with a surprised face; tilting
+makes it lean to keep balance. Returning still near the resting pose gives a
+small bounce. On home, R relearns a changed resting position.
+
+Focus reactions are reduced, and an active background focus timer keeps home
+awake. Motion never changes the timer, navigation or XP. Missing sensors fall
+back to the normal companion. No motion is read by desktop mode or `--check`.
+Advanced flags are `--no-motion`, `--motion-axis x|y|z` and `--invert-motion`.
+
+An accelerometer cannot distinguish a steady hand from a steady desk, so pickup
+and set-down are estimates based on movement and resting orientation. See
+[motion details and verification](docs/MOTION.md) for limits, controls and a
+simulated preview. No raw sample history is saved.
 
 ## Continue next session
 
-Start from the installed 0.4.0 companion and preserve the working timer,
-navigation, progress storage and launcher return. Confirm the current Git and
-device state before changing anything.
-
-Suggested next steps, to choose when work resumes:
-
-1. Refine personality: natural pauses, idle curiosity, petting and waking up.
-2. Add gentle pickup/tilt reactions using the available BMI270 motion sensor.
-3. Add battery/charging moods using the existing battery gauge interface.
-4. Consider optional quiet chirps, a small room and earned desk decorations.
-
-The actual unit exposes `bmi270`, `bmm150`, `bq27220-0` and the ES8389 audio
-interface. Sensor sampling and speaker playback still need implementation and
-verification. Keep the core companion usable offline and retain the original
-OS and launcher. No camera, screenshots, microphone monitoring or keystroke
-logging is part of the plan.
+Start from the current source and check the installed version before changing
+anything. Preserve the working timer, navigation, progress and launcher return.
+First confirm physical pickup/tilt reactions and tune their direction/sensitivity
+if needed. Possible later additions are battery/charging moods, quiet optional
+chirps, a tiny room and earned decorations. Battery readings and the ES8389
+audio interface are available, but those features are not implemented here.
+Keep the core companion offline and retain the original OS and launcher.
+No camera, screenshots, microphone monitoring or keystroke logging is planned.

@@ -69,9 +69,9 @@ class Renderer:
                 self.text((12,49), "Save recovered",10,self.muted,width=85)
                 self.text((12,62), "H: History",10,self.muted,width=85)
             from .companion import draw_creature
-            pose = app.companion.sample(now, "home")
+            pose = app.companion.sample(now, "home", calm=app.active and app.kind == "focus")
             draw_creature(d, (160, 140), color=self.fg, ink=self.bg, pose=pose, level=level)
-            label = {"idle":"Just here.", "curious":"Hmm?", "tired":"Getting cosy.", "asleep":"Zzz...", "happy":"Hehe!"}.get(pose.state,"Hello!")
+            label = {"idle":"Just here.", "curious":"Hmm?", "tired":"Getting cosy.", "asleep":"Zzz...", "happy":"Hehe!", "surprised":"Oh, hello!", "settling":"All cosy."}.get(pose.state,"Hello!")
             self.text((12,121), label,11,self.muted,width=88)
             if app.active:
                 self.text((308,121),clock(app.timer.remaining(now)),12,self.muted,"ra")

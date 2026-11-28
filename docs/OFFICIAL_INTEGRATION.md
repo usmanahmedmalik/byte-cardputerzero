@@ -12,7 +12,9 @@ and return to the launcher. The user also confirmed the 0.2.1 OmniRoute chat
 worked, then asked to remove chat. Version 0.3.0 removed AI/networking, text
 compose and provider configuration, restoring the offline companion/focus app.
 Version 0.4.0 adds the full-body character and P-key pet interaction, with no
-new hardware integrations. Existing progress uses the same schema and paths. Retired app-owned chat/config
+new hardware integrations. Version 0.5.0 adds a read-only BMI270 motion worker
+during the foreground app lifetime; it changes no sensor/OS configuration.
+See [motion integration](MOTION.md). Existing progress uses the same schema and paths. Retired app-owned chat/config
 files are archived on the device, separately from focus history and XP.
 
 ## Sources inspected

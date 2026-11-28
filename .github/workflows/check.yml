@@ -26,5 +26,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: matrix.python == '3.13'
         with:
-          name: byte-cardputerzero-0.4.0
+          name: byte-cardputerzero-0.5.0
           path: dist/*.deb

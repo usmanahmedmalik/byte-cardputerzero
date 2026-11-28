@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import argparse
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 import os
 from pathlib import Path
 import signal
@@ -31,6 +31,7 @@ class ByteApp:
         self.last_award = 0
         self.notice = getattr(repository, "recovery_message", "") or ("Recovered unfinished focus." if recovered else "")
         self.exit_after_stop = False
+        self.recenter_motion = False
 
     @property
     def settings(self):
@@ -85,6 +86,10 @@ class ByteApp:
     def handle(self, action: str, now: float):
         self.companion.interact(now, pet=action == "pet" and self.screen == "home")
         if action == "pet":
+            return
+        if action == "recenter":
+            if self.screen == "home":
+                self.recenter_motion = True
             return
         # F is the factory up key in lists; retain the home focus shortcut.
         if action == "focus" and self.screen in ("menu", "settings", "history", "focus_setup"):
@@ -227,6 +232,9 @@ def main(argv=None) -> int:
     parser.add_argument("--framebuffer", default="/dev/fb0")
     parser.add_argument("--input-device", help="Override factory keyboard event device")
     parser.add_argument("--state-file", type=Path, default=None)
+    parser.add_argument("--no-motion", action="store_true", help="Disable optional accelerometer reactions")
+    parser.add_argument("--motion-axis", choices=("x","y","z"), default="x", help="Horizontal sensor axis for tilt")
+    parser.add_argument("--invert-motion", action="store_true", help="Reverse the tilt direction")
     parser.add_argument("--check", action="store_true", help="Validate imports and storage without accessing display/input")
     args = parser.parse_args(argv)
     try:
@@ -252,7 +260,10 @@ def main(argv=None) -> int:
                 else:
                     with FramebufferDisplay(device=args.framebuffer) as display:
                         with EvdevKeyboard(device=args.input_device) as keyboard:
-                            run_loop(app, renderer, display, keyboard)
+                            from .motion import MotionMonitor
+                            monitor = nullcontext(None) if args.no_motion else MotionMonitor(axis="xyz".index(args.motion_axis),inverted=args.invert_motion)
+                            with monitor as motion:
+                                run_loop(app, renderer, display, keyboard,motion)
             finally:
                 try:
                     app.shutdown(time.monotonic())
@@ -265,14 +276,20 @@ def main(argv=None) -> int:
         return 1
 
 
-def run_loop(app, renderer, display, keyboard):
+def run_loop(app, renderer, display, keyboard, motion=None):
     while app.running:
         start = time.monotonic()
         app.tick(start)
+        if motion:
+            app.companion.motion(start,motion.poll(start))
         for action in keyboard.poll():
             app.handle(action, start)
             if not app.running:
                 break
+        if app.recenter_motion:
+            if motion:
+                motion.recenter()
+            app.recenter_motion = False
         if app.running:
             display.present(renderer.draw(app, start))
         delay = 1.0 / app.settings["fps"] - (time.monotonic() - start)
