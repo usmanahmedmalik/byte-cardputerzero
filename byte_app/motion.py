@@ -19,6 +19,7 @@ class MotionFrame:
     tilt: float = 0
     lifted: bool = False
     event: str = ""
+    tilt_y: float = 0
 
 
 class Accelerometer:
@@ -72,9 +73,10 @@ class MotionTracker:
     A stationary hand and stationary desk are physically indistinguishable to an
     accelerometer. Returning still near the starting pose is treated as set-down.
     """
-    def __init__(self, axis=0, inverted=False):
+    def __init__(self, axis=0, inverted=False, inverted_y=False):
         self.axis = axis
         self.sign = -1 if inverted else 1
+        self.sign_y = -1 if inverted_y else 1
         self.previous = None
         self.filtered = None
         self.rest = None
@@ -92,11 +94,11 @@ class MotionTracker:
         if len(acceleration) != 3 or not all(math.isfinite(v) for v in acceleration):
             raise ValueError("Invalid acceleration")
         if self.last_time is not None and (now <= self.last_time or now-self.last_time > .7):
-            self.__init__(self.axis,self.sign < 0)
+            self.__init__(self.axis,self.sign < 0,self.sign_y < 0)
         dt = .1 if self.last_time is None else now-self.last_time
         jerk = 0 if self.previous is None else length(tuple(a-b for a,b in zip(acceleration,self.previous)))/G
         self.previous, self.last_time = acceleration, now
-        alpha = 1-math.exp(-dt/.22)
+        alpha = 1-math.exp(-dt/.10)
         self.filtered = acceleration if self.filtered is None else tuple(a+(b-a)*alpha for a,b in zip(self.filtered,acceleration))
         if self.rest is None:
             if .8*G < length(acceleration) < 1.2*G and jerk < .045:
@@ -111,8 +113,17 @@ class MotionTracker:
             return MotionFrame(now)
         difference = length(tuple(a-b for a,b in zip(self.filtered,self.rest)))/G
         dynamic = length(tuple(a-b for a,b in zip(acceleration,self.filtered)))/G
-        tilt = (self.filtered[self.axis]-self.rest[self.axis])/(G*.65)*self.sign
-        tilt = 0 if abs(tilt) < .045 else max(-1,min(1,tilt))
+        vertical, depth = [i for i in range(3) if i != self.axis]
+        def angles(vector):
+            return (math.atan2(vector[self.axis],math.hypot(vector[vertical],vector[depth])),
+                    math.atan2(vector[vertical],vector[depth]))
+        current, resting = angles(self.filtered), angles(self.rest)
+        def normalized(delta, sign):
+            delta = math.atan2(math.sin(delta),math.cos(delta))
+            value = delta/math.radians(25)*sign
+            return 0 if abs(value) < .045 else max(-1,min(1,value))
+        tilt = normalized(current[0]-resting[0],self.sign)
+        tilt_y = normalized(current[1]-resting[1],self.sign_y)
         moving = jerk > .075 or dynamic > .10 or difference > .18
         event = ""
         if not self.lifted:
@@ -130,14 +141,15 @@ class MotionTracker:
                 self.cooldown_until = now+1.5
                 self.moving_since = self.still_since = None
                 event = "setdown"
-        return MotionFrame(now,True,tilt,self.lifted,event)
+        return MotionFrame(now,True,tilt,self.lifted,event,tilt_y)
 
 
 class MotionMonitor:
     """One daemon worker only while the app is open; no sample logging."""
-    def __init__(self, root="/sys/bus/iio/devices", axis=0, inverted=False):
+    def __init__(self, root="/sys/bus/iio/devices", axis=0, inverted=False, inverted_y=False):
         self.reader = Accelerometer(root)
         self.axis, self.inverted = axis, inverted
+        self.inverted_y = inverted_y
         self.stop = threading.Event()
         self.reset = threading.Event()
         self.lock = threading.Lock()
@@ -151,11 +163,11 @@ class MotionMonitor:
         return self
 
     def _run(self):
-        tracker = MotionTracker(self.axis,self.inverted)
+        tracker = MotionTracker(self.axis,self.inverted,self.inverted_y)
         while not self.stop.is_set():
             try:
                 if self.reset.is_set():
-                    tracker = MotionTracker(self.axis,self.inverted)
+                    tracker = MotionTracker(self.axis,self.inverted,self.inverted_y)
                     with self.lock:
                         self.latest = MotionFrame(time.monotonic())
                         self.pending.clear()
@@ -171,7 +183,7 @@ class MotionMonitor:
                 self.stop.wait(.1)
             except (OSError,ValueError):
                 self.reader.device = None
-                tracker = MotionTracker(self.axis,self.inverted)
+                tracker = MotionTracker(self.axis,self.inverted,self.inverted_y)
                 with self.lock:
                     self.latest = MotionFrame(time.monotonic())
                     self.pending.clear()
@@ -186,7 +198,7 @@ class MotionMonitor:
                 frame = self.pending.pop(0)
                 return frame if now-frame.timestamp <= .7 else MotionFrame(now)
             frame = self.latest
-            return MotionFrame(frame.timestamp,frame.available,frame.tilt,frame.lifted)
+            return MotionFrame(frame.timestamp,frame.available,frame.tilt,frame.lifted,tilt_y=frame.tilt_y)
 
     def close(self):
         self.stop.set()

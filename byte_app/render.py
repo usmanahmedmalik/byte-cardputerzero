@@ -63,16 +63,14 @@ class Renderer:
         level = 1 + xp // 500
         self.level = level
         if screen == "home":
-            self.text((12, 33), f"LV {level}  {self.stage(level)}", 10, self.muted)
-            self.text((308, 33), f"{xp} XP", 10, self.muted, "ra")
-            if app.notice:
-                self.text((12,49), "Save recovered",10,self.muted,width=85)
-                self.text((12,62), "H: History",10,self.muted,width=85)
-            from .companion import draw_creature
+            info = "Save recovered" if app.notice else f"LV {level}  |  {xp} XP"
+            self.text((160,9),info,10,self.muted,"ma")
+            from .companion import paint_creature
             pose = app.companion.sample(now, "home", calm=app.active and app.kind == "focus")
-            draw_creature(d, (160, 140), color=self.fg, ink=self.bg, pose=pose, level=level)
+            paint_creature(image, (160, 140), color=self.fg, ink=self.bg, pose=pose, level=level)
             label = {"idle":"Just here.", "curious":"Hmm?", "tired":"Getting cosy.", "asleep":"Zzz...", "happy":"Hehe!", "surprised":"Oh, hello!", "settling":"All cosy."}.get(pose.state,"Hello!")
-            self.text((12,121), label,11,self.muted,width=88)
+            if max(abs(pose.move_x),abs(pose.move_y)) < .1:
+                self.text((12,121), label,11,self.muted,width=88)
             if app.active:
                 self.text((308,121),clock(app.timer.remaining(now)),12,self.muted,"ra")
             self.footer("P Pet    F Focus    M Menu    4 Exit")
@@ -92,10 +90,10 @@ class Renderer:
             paused = app.timer.phase == "paused"
             self.text((14, 36), "PAUSED" if paused else "BREAK" if app.kind == "break" else "IN THE ZONE", 10, self.muted)
             self.text((90, 80), clock(app.timer.remaining(now)), 40, anchor="mm")
-            from .companion import draw_creature
+            from .companion import paint_creature
             mode = "paused" if paused else "break" if app.kind == "break" else "focus"
             pose = app.companion.sample(now, mode)
-            draw_creature(d, (248,107), .58, self.fg, self.bg, pose,level)
+            paint_creature(image, (248,107), .58, self.fg, self.bg, pose,level,arena=(188,28,310,110))
             d.rounded_rectangle((14, 111, 306, 116), 2, fill=self.panel)
             progress = min(1, app.timer.elapsed(now) / max(1, app.timer.planned_seconds))
             if progress > 0:
@@ -108,9 +106,9 @@ class Renderer:
             self.text((160, 108), "XP is earned by finishing a focus timer.", 11, self.muted, "mm", width=300)
             self.footer("6 Save & exit    4 Keep going" if app.exit_after_stop else "6 Save & stop    4 Keep going")
         elif screen == "complete":
-            from .companion import draw_creature
+            from .companion import paint_creature
             pose = app.companion.sample(now, "complete")
-            draw_creature(d, (75,119), .62, self.fg,self.bg,pose,level)
+            paint_creature(image, (75,119), .62, self.fg,self.bg,pose,level,arena=(12,28,140,123))
             self.text((219, 62), f"+{app.last_award} XP" if app.last_award else "Break complete", 20, anchor="mm")
             self.text((219, 86), f"Level {level} - {self.stage(level)}", 12, self.muted, "mm")
             self.text((160, 127), "A little progress adds up.", 13, anchor="mm")

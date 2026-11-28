@@ -1,4 +1,4 @@
-# Motion reactions — Byte 0.5.0
+# Motion reactions — Byte 0.5.1
 
 Byte reads the factory BMI270 accelerometer through existing Linux IIO sysfs
 attributes. It discovers the device by `name`, reads `in_accel_{x,y,z}_raw`,
@@ -15,8 +15,12 @@ Primary interface references:
 Launch Byte with the device still in its normal resting position for about a
 second. It learns that pose without saving any samples. A sustained movement
 or substantial orientation change produces a short surprised expression,
-wakes a sleeping character and makes the feet dangle. Filtered left/right tilt
-gives a bounded counterbalancing lean. Returning still near the resting pose
+wakes a sleeping character and makes the feet dangle. Filtered two-axis tilt
+moves the whole character in the tilt direction, with rotation, kicking feet
+and a damped return to centre. Roughly 25 degrees gives full travel. Home can
+travel about 65 pixels horizontally; vertical travel is bounded by the screen.
+The character scales down by up to 20% while moving to make room. Exact sprite
+bounds keep it outside the clock, footer and focus timer. Returning still near the resting pose
 produces a short squash/bounce, then the character settles.
 
 An accelerometer measures acceleration and orientation relative to gravity;
@@ -57,6 +61,8 @@ Desktop preview stays sensor-free. `--check` opens neither display, keyboard
 nor motion hardware. Advanced device options are `--no-motion`,
 `--motion-axis x|y|z` (default x) and `--invert-motion`. The options allow
 direction tuning without changing the kernel or sensor configuration.
+`--invert-vertical-motion` reverses up/down. Vertical tilt uses relative gravity
+angles, so it works from both flat and upright resting orientations.
 
 ## Verification on 28 November 2026
 
@@ -73,3 +79,12 @@ cleanup, stale snapshots, event delivery, startup calibration, noise, brief
 bumps, simulated pickup/set-down, smoothing/direction, focus/XP continuity and
 screen bounds. Physical pickup feel and left/right direction still need the
 user's acceptance on the installed update.
+
+## 0.5.1 feedback change
+
+The user found 0.5.0 too subtle. This update replaces the small opposing lean
+with whole-body travel in the tilt direction, adds a second movement axis and
+reduces filtering delay. Rendering uses a small transparent sprite for rotation
+and clamped positioning. Synthetic checks verify visible left/right/up/down
+travel, a smooth return, upright calibration and safe bounds at growth stages.
+Physical direction and feel still need acceptance on the updated app.

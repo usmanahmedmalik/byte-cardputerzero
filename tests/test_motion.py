@@ -11,7 +11,7 @@ from unittest.mock import patch
 from PIL import Image, ImageDraw, ImageChops
 
 from byte_app.app import ByteApp, main
-from byte_app.companion import Companion, Pose, draw_creature
+from byte_app.companion import Companion, Pose, draw_creature, paint_creature
 from byte_app.core import Repository
 from byte_app.motion import Accelerometer, MotionFrame, MotionMonitor, MotionTracker, G
 
@@ -61,6 +61,24 @@ class ReaderTests(unittest.TestCase):
 
 
 class DetectionTests(unittest.TestCase):
+    def test_all_four_tilt_directions_are_detected_before_pickup_classification(self):
+        for axis,direction in ((0,-1),(0,1),(1,-1),(1,1)):
+            with self.subTest(axis=axis,direction=direction):
+                tracker=self.calibrated()
+                vector=[0.,0.,G*math.cos(math.radians(15))]
+                vector[axis]=G*math.sin(math.radians(15))*direction
+                for i in range(10):frame=tracker.update(1.1+i*.1,tuple(vector))
+                value=frame.tilt if axis==0 else frame.tilt_y
+                self.assertGreater(value*direction,.5)
+
+    def test_forward_backward_tilt_works_with_an_upright_resting_pose(self):
+        for direction in (-1,1):
+            tracker=MotionTracker()
+            for i in range(11):tracker.update(i*.1,(0,G,0))
+            for i in range(10):
+                frame=tracker.update(1.1+i*.1,(0,G*math.cos(math.radians(20)),-direction*G*math.sin(math.radians(20))))
+            self.assertGreater(frame.tilt_y*direction,.7)
+
     def calibrated(self, **kwargs):
         tracker=MotionTracker(**kwargs)
         for i in range(11): tracker.update(i*.1,(0,0,G))
@@ -121,6 +139,50 @@ class DetectionTests(unittest.TestCase):
 
 
 class ReactionTests(unittest.TestCase):
+    def test_visible_travel_follows_both_axes_and_eases_back_to_centre(self):
+        creature=Companion(seed=1)
+        for i in range(12):
+            now=100+i*.1
+            creature.motion(now,MotionFrame(now,True,.8,True,tilt_y=-.8))
+            pose=creature.sample(now)
+        self.assertGreater(pose.move_x,.7)
+        self.assertLess(pose.move_y,-.7)
+        self.assertGreater(abs(pose.kick),0)
+        same=creature.sample(now)
+        self.assertEqual((pose.move_x,pose.move_y),(same.move_x,same.move_y))
+        creature.motion(102,MotionFrame(102))
+        for i in range(20):pose=creature.sample(102+i*.1)
+        self.assertLess(abs(pose.move_x),.01)
+        self.assertLess(abs(pose.move_y),.01)
+
+    def test_full_sprite_travel_is_obvious_and_stays_inside_the_screen(self):
+        bg='#091713'
+        centres={}
+        for dx,dy in ((-1,0),(1,0),(0,-1),(0,1)):
+            image=Image.new('RGB',(320,170),bg)
+            paint_creature(image,(160,140),pose=Pose(state='balancing',lean=dx,move_x=dx,move_y=dy,kick=.8))
+            box=ImageChops.difference(image,Image.new('RGB',image.size,bg)).getbbox()
+            centres[dx,dy]=((box[0]+box[2])/2,(box[1]+box[3])/2)
+            self.assertGreaterEqual(box[0],8)
+            self.assertGreaterEqual(box[1],24)
+            self.assertLessEqual(box[2],312)
+            self.assertLessEqual(box[3],146)
+        self.assertGreater(centres[1,0][0]-centres[-1,0][0],100)
+        self.assertGreater(centres[0,1][1]-centres[0,-1][1],20)
+
+    def test_large_growth_and_diagonal_movement_cannot_cover_focus_controls(self):
+        bg='#091713'
+        for dx,dy in ((-1,-1),(-1,1),(1,-1),(1,1)):
+            for ground,scale,arena,amount in (((160,140),1,(8,24,312,146),1),((248,107),.58,(188,28,310,110),.25)):
+                image=Image.new('RGB',(320,170),bg)
+                pose=Pose(state='surprised',lean=dx*amount,move_x=dx*amount,move_y=dy*amount,dangle=amount,hop=3*amount,kick=amount)
+                paint_creature(image,ground,scale,pose=pose,level=6,arena=arena)
+                box=ImageChops.difference(image,Image.new('RGB',image.size,bg)).getbbox()
+                self.assertGreaterEqual(box[0],arena[0])
+                self.assertGreaterEqual(box[1],arena[1])
+                self.assertLessEqual(box[2],arena[2])
+                self.assertLessEqual(box[3],arena[3])
+
     def test_foreground_lifecycle_closes_motion_when_render_fails(self):
         with tempfile.TemporaryDirectory() as folder:
             with patch('byte_app.platform.FramebufferDisplay') as display, patch('byte_app.platform.EvdevKeyboard') as keyboard, patch('byte_app.motion.MotionMonitor') as motion, redirect_stderr(io.StringIO()):
@@ -147,8 +209,8 @@ class ReactionTests(unittest.TestCase):
         pose=creature.sample(131)
         self.assertEqual(pose.state,'surprised')
         self.assertGreater(pose.dangle,0)
-        self.assertLess(pose.lean,0)
-        self.assertEqual(creature.sample(133).state,'curious')
+        self.assertGreater(pose.lean,0)
+        self.assertEqual(creature.sample(133).state,'balancing')
         creature.motion(134,MotionFrame(134,True,0,False,'setdown'))
         self.assertEqual(creature.sample(134).state,'settling')
         self.assertEqual(creature.sample(136).state,'idle')

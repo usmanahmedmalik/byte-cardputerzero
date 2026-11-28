@@ -1,16 +1,16 @@
 # Byte for Cardputer Zero
 
 An offline animated companion and focus timer for the factory Debian OS and
-320 × 170 display. Current version: **0.5.0**.
+320 × 170 display. Current version: **0.5.1**.
 
 ## Current checkpoint — 28 November 2026
 
-The user approved the 0.4.0 full-body character on the Cardputer. Version 0.5.0
-adds read-only pickup/tilt/set-down reactions using its BMI270 motion sensor.
+The user approved the 0.4.0 full-body character on the Cardputer. Version 0.5.1
+adds clearly visible four-direction tilt animation using its BMI270 motion sensor.
 There is no AI connection, OS change or persistent motion recording. Physical
 motion feel and tilt direction are the next hands-on acceptance check.
 
-All 70 local automated tests pass. The real sensor's resting readings and
+All 75 local automated tests pass. The real sensor's resting readings and
 motion worker calibration/cleanup were also checked successfully on the unit.
 The 0.4.0 synthetic render/pack benchmark measured about 21–26 ms per frame and
 23.6 MiB peak memory. Progress continues to use the same save format.
@@ -82,7 +82,7 @@ Device runtime uses Python 3.11+, Pillow 9.2+ and the standard library; pygame
 not recover another active timer's checkpoint.
 
 The standard-library package builder creates
-`dist/byte-cardputerzero_0.5.0_all.deb`, without dpkg, Docker or compilation on
+`dist/byte-cardputerzero_0.5.1_all.deb`, without dpkg, Docker or compilation on
 the Mac. It contains only app files, the unique launcher entry/icon and docs.
 No services, maintainer scripts, OS configuration or permission changes are
 included. See [official integration notes](docs/OFFICIAL_INTEGRATION.md).
@@ -90,8 +90,8 @@ included. See [official integration notes](docs/OFFICIAL_INTEGRATION.md).
 ## Installation and data
 
 ```sh
-scp dist/byte-cardputerzero_0.5.0_all.deb usman@192.168.1.62:~/
-ssh -t usman@192.168.1.62 'sudo dpkg -i ~/byte-cardputerzero_0.5.0_all.deb'
+scp dist/byte-cardputerzero_0.5.1_all.deb usman@192.168.1.62:~/
+ssh -t usman@192.168.1.62 'sudo dpkg -i ~/byte-cardputerzero_0.5.1_all.deb'
 ```
 
 Open Byte through APPLaunch. Starting framebuffer drawing directly over the
@@ -130,13 +130,16 @@ additional runtime dependency.
 
 Keep the Cardputer still in its usual resting position for about one second
 when opening Byte. Sustained movement wakes it with a surprised face; tilting
-makes it lean to keep balance. Returning still near the resting pose gives a
-small bounce. On home, R relearns a changed resting position.
+moves the whole character left/right/up/down with body rotation and kicking
+feet. It eases back to centre when level. Returning still near the resting pose gives a
+small bounce. While moving, it scales back slightly to leave room inside the
+small display; it returns to its large resting size when level. On home, R
+relearns a changed resting position.
 
 Focus reactions are reduced, and an active background focus timer keeps home
 awake. Motion never changes the timer, navigation or XP. Missing sensors fall
 back to the normal companion. No motion is read by desktop mode or `--check`.
-Advanced flags are `--no-motion`, `--motion-axis x|y|z` and `--invert-motion`.
+Advanced flags are `--no-motion`, `--motion-axis x|y|z`, `--invert-motion` and `--invert-vertical-motion`.
 
 An accelerometer cannot distinguish a steady hand from a steady desk, so pickup
 and set-down are estimates based on movement and resting orientation. See

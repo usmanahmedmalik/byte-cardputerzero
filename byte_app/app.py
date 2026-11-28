@@ -235,6 +235,7 @@ def main(argv=None) -> int:
     parser.add_argument("--no-motion", action="store_true", help="Disable optional accelerometer reactions")
     parser.add_argument("--motion-axis", choices=("x","y","z"), default="x", help="Horizontal sensor axis for tilt")
     parser.add_argument("--invert-motion", action="store_true", help="Reverse the tilt direction")
+    parser.add_argument("--invert-vertical-motion", action="store_true", help="Reverse up/down tilt")
     parser.add_argument("--check", action="store_true", help="Validate imports and storage without accessing display/input")
     args = parser.parse_args(argv)
     try:
@@ -261,7 +262,7 @@ def main(argv=None) -> int:
                     with FramebufferDisplay(device=args.framebuffer) as display:
                         with EvdevKeyboard(device=args.input_device) as keyboard:
                             from .motion import MotionMonitor
-                            monitor = nullcontext(None) if args.no_motion else MotionMonitor(axis="xyz".index(args.motion_axis),inverted=args.invert_motion)
+                            monitor = nullcontext(None) if args.no_motion else MotionMonitor(axis="xyz".index(args.motion_axis),inverted=args.invert_motion,inverted_y=args.invert_vertical_motion)
                             with monitor as motion:
                                 run_loop(app, renderer, display, keyboard,motion)
             finally:

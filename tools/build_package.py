@@ -12,7 +12,7 @@ import tarfile
 import tempfile
 
 PACKAGE_NAME = "byte-cardputerzero"
-VERSION = "0.5.0"
+VERSION = "0.5.1"
 ARCHITECTURE = "all"
 DEPENDS = "python3 (>= 3.11), python3-pil (>= 9.2)"
 MAINTAINER = "Usman Ahmed Malik <usmanmalik.me@gmail.com>"
